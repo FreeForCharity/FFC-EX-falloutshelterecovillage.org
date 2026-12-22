@@ -1,11 +1,29 @@
 // Replaces WordPress's search, which needed its server. The search boxes send
 // visitors to the home page with ?s=words, as before; this reads the pages in
-// the main menu and shows the matches in the theme's own search layout.
+// the main menu and shows the matches in the theme's own search layout. It
+// follows WordPress's rules, so the same words find the same pages in the same
+// order: an empty search lists every page, common words are skipped, "quoted
+// words" stay together, and pages with a match in the title come first.
 ;(function () {
   var query = new URLSearchParams(location.search).get('s')
   if (query === null) return
   query = query.trim()
-  if (!query) return
+
+  // Newest first, the order WordPress used. A page not listed here goes last.
+  var NEWEST_FIRST = [
+    'events-and-workshops',
+    'contact-us',
+    'media-policy',
+    'donate-to-fose',
+    'visit-us',
+    'blog',
+    'join-us',
+    'about-us',
+  ]
+  var COMMON_WORDS = (
+    'about an are as at be by com for from how in is it of on or that the this to was what ' +
+    'when where who will with www'
+  ).split(' ')
 
   var main = document.getElementById('main')
   if (!main) return
@@ -22,9 +40,11 @@
     return node
   }
 
-  function heading(text) {
+  function heading(text, words) {
     var header = el('header', 'page-header')
-    header.appendChild(el('h1', 'page-title', text))
+    var title = el('h1', 'page-title', text)
+    if (words) title.appendChild(el('span', '', words))
+    header.appendChild(title)
     return header
   }
 
@@ -38,7 +58,7 @@
     link.href = page.url
     title.appendChild(link)
     header.appendChild(title)
-    var body = el('div', 'entry-content')
+    var body = el('div', 'entry-summary')
     var words = page.text.split(' ')
     var excerpt = words.slice(0, 55).join(' ') + (words.length > 55 ? ' […]' : '')
     body.appendChild(el('p', '', excerpt))
@@ -57,8 +77,10 @@
   function show(pages) {
     var sideForm = document.querySelector('#secondary form[role="search"]')
     main.textContent = ''
+    document.body.className =
+      'search search-' + (pages.length ? '' : 'no-') + 'results wp-theme-sparkling'
     if (pages.length) {
-      main.appendChild(heading('Search Results for: ' + query))
+      main.appendChild(heading('Search Results for: ', query))
       pages.forEach(function (page) {
         main.appendChild(result(page))
       })
@@ -90,7 +112,46 @@
   main.textContent = ''
   main.appendChild(heading('Searching…'))
 
-  var terms = query.toLowerCase().split(/\s+/)
+  function plain(text) {
+    return text
+      .toLowerCase()
+      .replace(/[\u2018\u2019]/g, "'")
+      .replace(/[\u201c\u201d]/g, '"')
+      .replace(/\s+/g, ' ')
+      .trim()
+  }
+
+  function searchTerms(text) {
+    var found = text.match(/"[^"]*(?:"|$)|[^\s",+]+/g) || []
+    var terms = found
+      .map(function (term) {
+        return term.charAt(0) === '"' ? term.replace(/"/g, '').trim() : term
+      })
+      .filter(function (term) {
+        return term && !/^[a-z]$/.test(term) && COMMON_WORDS.indexOf(term) === -1
+      })
+    return terms.length && terms.length < 10 ? terms : text ? [text] : []
+  }
+
+  function age(page) {
+    var slug = page.url.replace(/\/(index\.html)?$/, '').split('/').pop()
+    var place = NEWEST_FIRST.indexOf(slug)
+    return place === -1 ? NEWEST_FIRST.length : place
+  }
+
+  function rank(page) {
+    var title = plain(page.title)
+    var inTitle = terms.filter(function (term) {
+      return title.indexOf(term) !== -1
+    }).length
+    if (title.indexOf(phrase) !== -1) return 0
+    if (inTitle === terms.length) return 1
+    if (inTitle) return 2
+    return plain(page.text).indexOf(phrase) !== -1 ? 3 : 4
+  }
+
+  var phrase = plain(query)
+  var terms = searchTerms(phrase)
   Promise.all(
     links.map(function (link) {
       return fetch(link.href)
@@ -101,11 +162,10 @@
           var doc = new DOMParser().parseFromString(html, 'text/html')
           var title = doc.querySelector('.entry-title')
           var content = doc.querySelector('.entry-content')
-          if (!title || !content) return null
           return {
             url: link.href,
-            title: title.textContent.trim(),
-            text: content.textContent.replace(/\s+/g, ' ').trim(),
+            title: (title || link).textContent.trim(),
+            text: content ? content.textContent.replace(/\s+/g, ' ').trim() : '',
           }
         })
         .catch(function () {
@@ -114,13 +174,18 @@
     })
   ).then(function (pages) {
     show(
-      pages.filter(function (page) {
-        if (!page) return false
-        var haystack = (page.title + ' ' + page.text).toLowerCase()
-        return terms.every(function (term) {
-          return haystack.indexOf(term) !== -1
+      pages
+        .filter(function (page) {
+          if (!page) return false
+          var haystack = plain(page.title) + '\n' + plain(page.text)
+          return terms.every(function (term) {
+            if (/^-./.test(term)) return haystack.indexOf(term.slice(1)) === -1
+            return haystack.indexOf(term) !== -1
+          })
         })
-      })
+        .sort(function (a, b) {
+          return rank(a) - rank(b) || age(a) - age(b)
+        })
     )
   })
 })()
