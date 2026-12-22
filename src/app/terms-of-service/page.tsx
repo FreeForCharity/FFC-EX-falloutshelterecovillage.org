@@ -38,8 +38,8 @@ export default function TermsOfService() {
           </p>
           <h2 className="font-faustina mt-8 mb-2 text-[24px] text-[#3f6b34]">External links</h2>
           <p>
-            The site links to external services (such as map providers). We are not responsible for
-            the content or practices of those external sites.
+            The site links to external services (such as YouTube and Amazon). We are not responsible
+            for the content or practices of those external sites.
           </p>
           <h2 className="font-faustina mt-8 mb-2 text-[24px] text-[#3f6b34]">Contact</h2>
           <p>
