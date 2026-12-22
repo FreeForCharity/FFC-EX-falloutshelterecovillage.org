@@ -27,7 +27,16 @@
 
   var main = document.getElementById('main')
   if (!main) return
-  var links = Array.prototype.slice.call(document.querySelectorAll('#menu-main a[href]'))
+  // On phones a submenu repeats the page it hangs from; read each page once.
+  var links = Array.prototype.slice
+    .call(document.querySelectorAll('#menu-main a[href]'))
+    .filter(function (link, place, all) {
+      return (
+        all.findIndex(function (other) {
+          return other.href === link.href
+        }) === place
+      )
+    })
   var boxes = document.querySelectorAll('input[name="s"]')
   Array.prototype.forEach.call(boxes, function (box) {
     box.value = query
