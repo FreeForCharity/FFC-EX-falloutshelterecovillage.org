@@ -212,14 +212,28 @@ export function wrapPolicyPage(shellHtml, policyHtml, route, depthOverride) {
     contentRegion(shell) || (/<(?:header|nav)\b/i.test(shell) ? null : bodyRegion(shell));
   const depth = depthOverride ?? (route ? String(route).split('/').filter(Boolean).length : 0);
   if (!body || !region) return null;
-  const block =
-    `<div id="${WRAP_MARKER}" style="max-width:860px;margin:40px auto;padding:0 20px;` +
-    `line-height:1.7">${body}</div>`;
+  // This theme (Sparkling) puts every page's text on a white card with a dark
+  // title. Use the same card, or the policy text sits on the bare grey page.
+  const card = /class="post-inner-content"/.test(shell.slice(region[0], region[1]));
+  const block = card
+    ? `<div class="post-inner-content"><div id="${WRAP_MARKER}">` +
+      `${body.replace(/<h1>/i, '<h1 class="entry-title">')}</div></div>`
+    : `<div id="${WRAP_MARKER}" style="max-width:860px;margin:40px auto;padding:0 20px;` +
+      `line-height:1.7">${body}</div>`;
   // Lift only the shell's own URLs; the policy body's links are root-relative.
   let out =
     liftRelativeUrls(shell.slice(0, region[0]), depth) +
     block +
     liftRelativeUrls(shell.slice(region[1]), depth);
+  // The shell is the home page, so its menu marks Home as the current page.
+  out = out.replace(/(<li\b[^>]*\sclass=")([^"]*)"/gi, (m, a, cls) =>
+    cls.includes('current-menu-item')
+      ? `${a}${cls
+          .split(/\s+/)
+          .filter((c) => c !== 'active' && !/^current[-_]/.test(c))
+          .join(' ')}"`
+      : m,
+  );
   const title = titleOf(policyHtml);
   if (title) out = out.replace(/<title[^>]*>[\s\S]*?<\/title>/i, () => `<title>${title}</title>`);
   // The shell is the home page: its canonical and description describe `/`.
