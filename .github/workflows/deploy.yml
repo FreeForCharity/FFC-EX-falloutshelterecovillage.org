@@ -44,6 +44,7 @@ jobs:
           cache: 'pnpm'
 
       - name: Setup Pages
+        id: pages
         uses: actions/configure-pages@v5
         # No static_site_generator: it writes a next.config.js that overrides
         # next.config.ts, which loses trailingSlash and 404s /privacy-policy/.
@@ -65,8 +66,8 @@ jobs:
       - name: Build with Next.js
         run: pnpm run build
         env:
-          # Empty basePath: deploys to custom domain at root.
-          NEXT_PUBLIC_BASE_PATH: ''
+          # Empty on a custom domain, /<repo> on the default github.io URL.
+          NEXT_PUBLIC_BASE_PATH: ${{ steps.pages.outputs.base_path }}
 
       - name: Upload artifact for Pages
         uses: actions/upload-pages-artifact@v4
