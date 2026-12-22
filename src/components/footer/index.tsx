@@ -130,7 +130,7 @@ const Footer: React.FC = () => {
         <p className="font-lato text-[15px] text-white/75">
           © {currentYear} Fallout Shelter Ecovillage. A project hosted by{' '}
           <Link
-            href="https://freeforcharity.org"
+            href="https://freeforcharity.org/"
             target="_blank"
             rel="noopener noreferrer"
             className="underline decoration-[#c9a87c] underline-offset-2 hover:text-[#c9a87c]"
@@ -140,7 +140,7 @@ const Footer: React.FC = () => {
           {manageThisSiteHref() && (
             <>
               {' | '}
-              {/* FFC footer standard: "Manage this site" goes to this site's own
+              {/* FFC footer standard: "How to edit this site" goes to this site's own
                   repository README, which explains how the charity's team edits
                   the site. Keep it when customizing. */}
               <a
