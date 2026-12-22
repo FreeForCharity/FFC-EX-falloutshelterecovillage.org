@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import type { Metadata } from 'next'
 
 export const metadata: Metadata = {
@@ -37,11 +38,11 @@ export default function PrivacyPolicy() {
           </p>
           <h2 className="font-faustina mt-8 mb-2 text-[24px] text-[#3f6b34]">Contact</h2>
           <p>
-            Questions about this policy? Email{' '}
-            <a className="underline" href="mailto:info@falloutshelterecovillage.org">
-              info@falloutshelterecovillage.org
-            </a>
-            .
+            Questions about this policy? See our{' '}
+            <Link className="underline" href="/contact-us/">
+              Contact Us
+            </Link>{' '}
+            page.
           </p>
         </div>
       </div>
