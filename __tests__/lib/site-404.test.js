@@ -9,6 +9,7 @@ test.each([
   ['events', 'events-and-workshops/'],
   ['home/', ''],
   ['index.php', ''],
+  ['blog/', ''],
 ])('%s goes to the page WordPress opened', (asked, page) => {
   expect(guessPage(ROOT + asked, ROOT, PAGES)).toBe(ROOT + page)
   expect(guessPage('/' + asked, '/', PAGES)).toBe('/' + page)

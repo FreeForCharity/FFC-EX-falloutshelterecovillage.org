@@ -5,7 +5,6 @@ const OLD_HOST = 'falloutshelterecovillage.org'
 const PAGES: string[] = [
   '/',
   '/about-us/',
-  '/blog/',
   '/contact-us/',
   '/donate-to-fose/',
   '/events-and-workshops/',

@@ -16,7 +16,6 @@
     'media-policy',
     'donate-to-fose',
     'visit-us',
-    'blog',
     'join-us',
     'about-us',
   ]

@@ -1,18 +1,20 @@
 #!/usr/bin/env node
 /**
  * Replace the template's 404 page with one in the site's own design, built
- * from the cloned Blog page, whose "Nothing Found" layout is the theme's own.
+ * from the Contact Us page's frame and the theme's own "Nothing Found" layout.
  *
  * GitHub Pages serves 404.html at any depth, so its URLs cannot be relative to
  * the page: they are made root-absolute under NEXT_PUBLIC_BASE_PATH.
  *
  * WordPress forwarded near-miss addresses: /about/ and /ABOUT-US/ both opened
- * /about-us/, and /home/ opened the home page. The page does the same.
+ * /about-us/, and /home/ opened the home page. The page does the same, and
+ * sends the empty Blog page that was removed after the move to the home page.
  */
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+const FRAME = 'contact-us'
 const HEADING = 'Oops! That page can&rsquo;t be found.'
 const MESSAGE =
   'It looks like nothing was found at this location. Maybe try one of the menu links or a search?'
@@ -21,7 +23,7 @@ export function guessPage(pathname, root, pages) {
   if (pathname.slice(0, root.length).toLowerCase() !== root.toLowerCase()) return null
   const asked = pathname.slice(root.length).replace(/\/+$/, '').toLowerCase()
   if (!asked) return null
-  if (asked === 'home' || asked === 'index.php') return root
+  if (asked === 'home' || asked === 'index.php' || asked === 'blog') return root
   const page = pages.find((name) => name.startsWith(asked))
   return page ? `${root}${page}/` : null
 }
@@ -34,13 +36,28 @@ function forwarder(root, pages) {
   )
 }
 
-export function build404(blogHtml, basePath = '', pages = []) {
+function message(form) {
+  return `
+<div class="post-inner-content"><section class="error-404 not-found">
+	<header class="page-header page-header">
+		<h1 class="page-title">${HEADING}</h1>
+	</header>
+	<div class="page-content">
+		<p>${MESSAGE}</p>
+		${form}
+	</div>
+</section></div>
+`
+}
+
+export function build404(pageHtml, basePath = '', pages = []) {
   const root = `${basePath.replace(/\/$/, '')}/`
   const swap = (html, pattern, value) => {
-    if (!pattern.test(html)) throw new Error(`site-404: ${pattern} not found in the Blog page`)
+    if (!pattern.test(html)) throw new Error(`site-404: ${pattern} not found in the ${FRAME} page`)
     return html.replace(pattern, () => value)
   }
-  let html = String(blogHtml)
+  let html = String(pageHtml)
+  const form = /<form role="search"[\s\S]*?<\/form>/.exec(html)
   html = swap(
     html,
     /<title>[\s\S]*?<\/title>/i,
@@ -48,24 +65,12 @@ export function build404(blogHtml, basePath = '', pages = []) {
   )
   html = html.replace(/<link\b[^>]*rel=["']canonical["'][^>]*>\s*/gi, '')
   html = swap(html, /(?=<title>)/i, forwarder(root, pages))
-  html = swap(html, /<body class="blog /, '<body class="error404 ')
-  html = swap(
-    html,
-    /<h1 class="page-title">[\s\S]*?<\/h1>/,
-    `<h1 class="page-title">${HEADING}</h1>`
-  )
-  // The theme put this page's message on a white card, unlike the Blog page's.
-  html = swap(
-    html,
-    /<section class="no-results not-found">/,
-    '<div class="post-inner-content"><section class="error-404 not-found">'
-  )
-  html = swap(html, /<\/section><!-- \.no-results -->/, '</section></div>')
-  html = swap(html, /(?<=<div class="page-content">\s*)<p>[\s\S]*?<\/p>/, `<p>${MESSAGE}</p>`)
+  html = swap(html, /<body class="[^"]*"/, '<body class="error404 wp-theme-sparkling"')
+  html = swap(html, /(?<=<main id="main"[^>]*>)[\s\S]*?(?=<\/main>)/, message(form ? form[0] : ''))
   html = html.replace(/ current-menu-item[^"]*?(menu-item-\d+) active"/, ' $1"')
   return html
     .replace(/(\s(?:href|src|action)=["'])\.\.\//gi, (m, attr) => attr + root)
-    .replace(/(\shref=["'])\.\/(?=["'])/gi, (m, attr) => `${attr}${root}blog/`)
+    .replace(/(\shref=["'])\.\/(?=["'])/gi, (m, attr) => `${attr}${root}${FRAME}/`)
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
@@ -75,7 +80,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     .map((entry) => entry.name)
     .sort()
   const page = build404(
-    readFileSync(join(outDir, 'blog', 'index.html'), 'utf8'),
+    readFileSync(join(outDir, FRAME, 'index.html'), 'utf8'),
     process.env.NEXT_PUBLIC_BASE_PATH || '',
     pages
   )
