@@ -276,7 +276,8 @@ jobs:
           #                 until replaced with the charity's own campaign
           #   none        - site intentionally has no donations (suppresses the
           #                 no-donation-capability failure)
-          SMOKE_DONATION_SCOPE: ${{ vars.SMOKE_DONATION_SCOPE }}
+          # This charity takes no donations online, on the old site too.
+          SMOKE_DONATION_SCOPE: ${{ vars.SMOKE_DONATION_SCOPE || 'none' }}
           # Legacy (v3.2): require at least one Zeffy iframe embed specifically.
           SMOKE_REQUIRE_DONATION_EMBED: ${{ vars.SMOKE_REQUIRE_DONATION_EMBED }}
           # 'true' on template repos: their sites ARE the template default.
